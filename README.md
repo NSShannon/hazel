@@ -12,6 +12,12 @@ A free & open source macOS live wallpaper app that plays videos as your desktop 
 - App Hides into menu bar
 - Low resource usage
 
+## Gallery
+<img width="899" height="560" alt="Screenshot 2026-08-23 at 9 58 03 PM" src="https://github.com/user-attachments/assets/be296d25-5d5d-43e1-b863-eeff34af519f" />
+
+<img width="870" height="568" alt="hazel2" src="https://github.com/user-attachments/assets/65ee8f24-39eb-4819-8809-7b256fa1fd48" />
+
+
 ## Installation
 
 1. Download the latest release from GitHub
