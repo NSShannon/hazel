@@ -22,12 +22,12 @@ struct ManagementView: View {
     var body: some View {
         VStack(spacing: 16) {
             headerSection
-            Spacer()
             wallpaperScrollView
+                .frame(maxHeight: .infinity)
         }
         .padding(.vertical, 20)
-        .frame(width: 600, height: 340)
-        .background(Color.black)
+        .frame(minWidth:600, maxWidth: 1920, minHeight:340, maxHeight: 1080)
+        .background(.windowBackground)
         .alert("Wallpaper Already Exists", isPresented: $showingDuplicateAlert) {
             Button("OK", role: .cancel) { }
         } message: {
@@ -55,7 +55,7 @@ struct ManagementView: View {
             VStack(alignment: .trailing, spacing: 12) {
                 Text("Hazel")
                     .font(.custom("GeistPixel-Square", size: 28))
-                    .foregroundColor(.white)
+                    .foregroundColor(.primary)
                 
                 Text("v1.1")
                     .font(.custom("GeistPixel-Square", size: 15))
@@ -87,9 +87,11 @@ struct ManagementView: View {
         return Image(systemName: "link")
     }
     
+    private let gridColumns = [GridItem(.adaptive(minimum: 160), spacing: 16)]
+
     private var wallpaperScrollView: some View {
-        ScrollView(.horizontal, showsIndicators: true) {
-            HStack(spacing: 16) {
+        ScrollView(.vertical, showsIndicators: true) {
+            LazyVGrid(columns: gridColumns, spacing: 16) {
                 AddCard {
                     showingFileImporter = true
                 }
@@ -134,7 +136,7 @@ struct ManagementView: View {
                 }
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 50)
+            .padding(.bottom, 20)
         }
     }
     
@@ -190,7 +192,7 @@ class ManagementWindowController: NSObject, NSWindowDelegate {
         // Modern macOS Window Styling
         let newPanel = NSPanel(
             contentRect: NSRect(x: 0, y: 0, width: 600, height: 340),
-            styleMask: [.titled, .closable, .fullSizeContentView, .nonactivatingPanel],
+            styleMask: [.titled, .closable, .resizable, .fullSizeContentView, .nonactivatingPanel],
             backing: .buffered,
             defer: false
         )
@@ -200,6 +202,7 @@ class ManagementWindowController: NSObject, NSWindowDelegate {
         newPanel.titlebarAppearsTransparent = true // Merges the titlebar with the content
         newPanel.isMovableByWindowBackground = true // User can drag the window from anywhere
         newPanel.contentView = hostingView
+        newPanel.minSize = NSSize(width: 600, height: 340)
         newPanel.isReleasedWhenClosed = false
         newPanel.level = .floating // Keeps it above other windows
         newPanel.center()

@@ -113,7 +113,7 @@ struct AddCard: View {
 
             Text("Add Wallpaper")
                 .font(Font.custom("GeistPixel-Square", size: 11))
-                .foregroundColor(.secondary)
+                .foregroundColor(.primary)
         }
         .frame(width: cardWidth, height: cardHeight)
         .padding(8)
