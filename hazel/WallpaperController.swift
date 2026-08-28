@@ -10,6 +10,8 @@ class WallpaperController: ObservableObject {
     private var screenObserver: Any?
     private var sleepObserver: Any?
     private var wakeObserver: Any?
+    private var lockObserver: Any?
+    private var unlockObserver: Any?
 
     init(store: WallpaperStore) {
         self.store = store
@@ -47,6 +49,29 @@ class WallpaperController: ObservableObject {
         ) { [weak self] _ in
             self?.resumeIfNeeded()
         }
+
+        // lock/unlock aren't NSWorkspace events like sleep/awake
+        // they come from loginwindow as system-wide notifications
+        // gotta use DistributedNotificationCenter
+        let distributedCenter = DistributedNotificationCenter.default()
+
+        lockObserver = distributedCenter.addObserver(
+            forName: Notification.Name("com.apple.screenIsLocked"),
+            object: nil, // any sender
+            queue: .main
+        ) { [weak self] _ in
+            self?.pauseAll()
+        }
+
+        unlockObserver = distributedCenter.addObserver(
+            forName: Notification.Name("com.apple.screenIsUnlocked"),
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            // rebuilds AVPlayerLayer, a bare .play() doesnt force a redraw here
+            self?.reloadCurrentWallpaper()
+            self?.resumeIfNeeded()
+        }
     }
 
     private func removeNotifications() {
@@ -58,6 +83,12 @@ class WallpaperController: ObservableObject {
         }
         if let observer = wakeObserver {
             NSWorkspace.shared.notificationCenter.removeObserver(observer)
+        }
+        if let observer = lockObserver {
+            DistributedNotificationCenter.default().removeObserver(observer)
+        }
+        if let observer = unlockObserver {
+            DistributedNotificationCenter.default().removeObserver(observer)
         }
     }
 
