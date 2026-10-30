@@ -1,10 +1,18 @@
 import Foundation
 import AVFoundation
 import AppKit
-import Combine
 
-class WallpaperStore: ObservableObject {
-    @Published var wallpapers: [WallpaperItem] = []
+extension Notification.Name {
+    static let wallpapersDidChange = Notification.Name("WallpaperStore.wallpapersDidChange")
+    static let activeWallpaperDidChange = Notification.Name("WallpaperStore.activeWallpaperDidChange")
+}
+
+class WallpaperStore {
+    var wallpapers: [WallpaperItem] = [] {
+        didSet {
+            NotificationCenter.default.post(name: .wallpapersDidChange, object: self)
+        }
+    }
     var activeWallpaperID: UUID? {
         didSet {
             if let id = activeWallpaperID {
@@ -12,6 +20,7 @@ class WallpaperStore: ObservableObject {
             } else {
                 UserDefaults.standard.removeObject(forKey: "activeWallpaperID")
             }
+            NotificationCenter.default.post(name: .activeWallpaperDidChange, object: self)
         }
     }
 

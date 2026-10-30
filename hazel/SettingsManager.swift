@@ -18,7 +18,6 @@ enum WallpaperFit: String, CaseIterable, Codable {
     }
 }
 
-@Observable
 class SettingsManager {
     static let shared = SettingsManager()
     
