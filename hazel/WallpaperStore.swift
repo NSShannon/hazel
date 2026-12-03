@@ -1,10 +1,18 @@
 import Foundation
 import AVFoundation
 import AppKit
-import Combine
 
-class WallpaperStore: ObservableObject {
-    @Published var wallpapers: [WallpaperItem] = []
+extension Notification.Name {
+    static let wallpapersDidChange = Notification.Name("WallpaperStore.wallpapersDidChange")
+    static let activeWallpaperDidChange = Notification.Name("WallpaperStore.activeWallpaperDidChange")
+}
+
+class WallpaperStore {
+    var wallpapers: [WallpaperItem] = [] {
+        didSet {
+            NotificationCenter.default.post(name: .wallpapersDidChange, object: self)
+        }
+    }
     var activeWallpaperID: UUID? {
         didSet {
             if let id = activeWallpaperID {
@@ -12,6 +20,7 @@ class WallpaperStore: ObservableObject {
             } else {
                 UserDefaults.standard.removeObject(forKey: "activeWallpaperID")
             }
+            NotificationCenter.default.post(name: .activeWallpaperDidChange, object: self)
         }
     }
 
@@ -157,12 +166,23 @@ class WallpaperStore: ObservableObject {
         return bookmarkURL
     }
 
-    private func generateThumbnail(for url: URL, id: UUID) -> String? {
+    private var thumbnailsDir: URL {
         let cachesDir = fileManager.urls(for: .cachesDirectory, in: .userDomainMask).first!
-        let thumbnailsDir = cachesDir.appendingPathComponent("LiveWallpaper/Thumbnails", isDirectory: true)
-        try? fileManager.createDirectory(at: thumbnailsDir, withIntermediateDirectories: true)
+        let dir = cachesDir.appendingPathComponent("LiveWallpaper/Thumbnails", isDirectory: true)
+        try? fileManager.createDirectory(at: dir, withIntermediateDirectories: true)
+        return dir
+    }
 
+    private func generateThumbnail(for url: URL, id: UUID) -> String? {
         let thumbnailPath = thumbnailsDir.appendingPathComponent("\(id.uuidString).png").path
+        return generateThumbnail(for: url, at: thumbnailPath) ? thumbnailPath : nil
+    }
+
+    private func generateThumbnail(for url: URL, at thumbnailPath: String) -> Bool {
+        try? fileManager.createDirectory(
+            at: URL(fileURLWithPath: thumbnailPath).deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
 
         let asset = AVURLAsset(url: url)
         let generator = AVAssetImageGenerator(asset: asset)
@@ -182,27 +202,31 @@ class WallpaperStore: ObservableObject {
         _ = semaphore.wait(timeout: .now() + 10)
 
         guard let cgImage = resultImage else {
-            return nil
+            return false
         }
 
-        let nsImage = NSImage(cgImage: cgImage, size: NSSize(width: cgImage.width, height: cgImage.height))
-        if let tiffData = nsImage.tiffRepresentation,
-           let bitmapRep = NSBitmapImageRep(data: tiffData),
-           let pngData = bitmapRep.representation(using: .png, properties: [:]) {
-            do {
-                try pngData.write(to: URL(fileURLWithPath: thumbnailPath))
-                return thumbnailPath
-            } catch {
-                print("Failed to write thumbnail: \(error)")
-            }
+        let bitmapRep = NSBitmapImageRep(cgImage: cgImage)
+        guard let pngData = bitmapRep.representation(using: .png, properties: [:]) else {
+            return false
         }
-
-        return nil
+        do {
+            try pngData.write(to: URL(fileURLWithPath: thumbnailPath))
+            return true
+        } catch {
+            print("Failed to write thumbnail: \(error)")
+            return false
+        }
     }
 
     func loadThumbnailImage(for item: WallpaperItem) -> NSImage? {
-        guard let thumbnailPath = item.thumbnailPath else { return nil }
-        let url = URL(fileURLWithPath: thumbnailPath)
-        return NSImage(contentsOf: url)
+        let thumbnailPath = item.thumbnailPath
+            ?? thumbnailsDir.appendingPathComponent("\(item.id.uuidString).png").path
+
+        if let image = NSImage(contentsOfFile: thumbnailPath) {
+            return image
+        }
+
+        guard generateThumbnail(for: item.url, at: thumbnailPath) else { return nil }
+        return NSImage(contentsOfFile: thumbnailPath)
     }
 }

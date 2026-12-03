@@ -1,9 +1,8 @@
 import AppKit
-import Combine
 import AVFoundation
 
-class WallpaperController: ObservableObject {
-    @Published private(set) var isActive: Bool = false
+class WallpaperController {
+    private(set) var isActive: Bool = false
     
     private var wallpaperWindows: [NSScreen: (window: WallpaperWindow, playerView: VideoPlayerView)] = [:]
     private var store: WallpaperStore
