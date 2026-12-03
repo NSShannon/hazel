@@ -17,6 +17,7 @@ class WallpaperCollectionViewItem: NSCollectionViewItem {
     var onToggleLoop: (() -> Void)?
     var onToggleMute: (() -> Void)?
     var onRemove: (() -> Void)?
+    var thumbnailLoader: ((WallpaperItem) -> NSImage?)?
 
     private var wallpaperItem: WallpaperItem?
 
@@ -100,9 +101,9 @@ class WallpaperCollectionViewItem: NSCollectionViewItem {
     }
 
     private func loadThumbnail(for item: WallpaperItem) {
-        guard let thumbnailPath = item.thumbnailPath else { return }
+        guard let loader = thumbnailLoader else { return }
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard let image = NSImage(contentsOfFile: thumbnailPath) else { return }
+            guard let image = loader(item) else { return }
             DispatchQueue.main.async {
                 // the item view may have been recycled for a different wallpaper by the time this returns
                 guard self?.wallpaperItem?.id == item.id else { return }

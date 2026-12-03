@@ -228,6 +228,7 @@ extension ManagementViewController: NSCollectionViewDataSource {
         guard let cardItem = item as? WallpaperCollectionViewItem else { return item }
 
         let wallpaper = store.wallpapers[indexPath.item]
+        cardItem.thumbnailLoader = { [store] item in store.loadThumbnailImage(for: item) }
         cardItem.configure(with: wallpaper, isSelected: store.activeWallpaperID == wallpaper.id)
         cardItem.onToggleLoop = { [weak self] in self?.toggleLoop(for: wallpaper) }
         cardItem.onToggleMute = { [weak self] in self?.toggleMute(for: wallpaper) }
